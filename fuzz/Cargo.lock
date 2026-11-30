@@ -34,7 +34,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "culvert"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "display-types",
  "hdmi-hal",
@@ -51,9 +51,9 @@ dependencies = [
 
 [[package]]
 name = "display-types"
-version = "0.4.3"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6b7b3c2dedb89bb093a6022e7bf2eb2e3d9f626f407212a487b74aacf8b9e584"
+checksum = "12c013a8c3b1c5f04e67fbfdd292844ffaf7904335942a173bd333cb9843c620"
 dependencies = [
  "bitflags",
 ]
@@ -77,9 +77,9 @@ dependencies = [
 
 [[package]]
 name = "hdmi-hal"
-version = "0.7.0"
+version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4f6f586de7562829805e036c9d35d5ccc67949933c6112240c03fbb6e30e0f09"
+checksum = "1bf891d591d41dbdfeb170ac3e0019a32ef6a8e1afa6ad09c2c1d766ceaa4866"
 dependencies = [
  "display-types",
 ]
