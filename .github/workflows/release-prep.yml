@@ -26,6 +26,6 @@ jobs:
     permissions:
       contents: write # the release branch
       pull-requests: write # the release PR
-    uses: ashlar-display/.github/.github/workflows/release-prep.yml@34d13e6414e571afcb89c2e94b09cd29baa95a9f # v1.0.1
+    uses: ashlar-display/.github/.github/workflows/release-prep.yml@9bdae276cca18bd6094a7b5cf85e34fa21ed374b # v1.1.0
     with:
       bump: ${{ inputs.bump }}
