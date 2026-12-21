@@ -1,6 +1,6 @@
 [package]
 name = "culvert"
-version = "0.4.2"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Typed access to the HDMI 2.1 SCDC register map"
@@ -20,13 +20,13 @@ rustdoc-args = ["--cfg", "docsrs"]
 plumbob = ["dep:plumbob"]
 
 [dependencies]
-display-types = { version = ">=0.4.3, <0.7", default-features = false }
-hdmi-hal = { version = "0.7", default-features = false }
-plumbob = { optional = true, version = "0.5" }
+display-types = { version = "0.8.1", default-features = false }
+hdmi-hal = { version = "0.8", default-features = false }
+plumbob = { optional = true, version = "0.6" }
 
 [dev-dependencies]
-hdmi-hal = { version = "0.7", default-features = false }
-maquette = { version = "0.1", features = ["std"] }
+hdmi-hal = { version = "0.8", default-features = false }
+maquette = { version = "0.2", features = ["std"] }
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(docsrs)"] }
