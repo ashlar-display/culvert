@@ -7,7 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking changes
+
+- **Requires hdmi-hal 0.8** (the requirement was `0.7`), whose `ScdcTransport` culvert's
+  client is built on.
+- **Requires display-types 0.8.1** (the requirement was `>=0.4.3, <0.7`), so culvert builds
+  alongside piaf 0.11 and concordance 0.5. The display-types types in culvert's API are now
+  0.8's: a project that names display-types itself moves to 0.8 with it.
+- **The `plumbob` feature requires plumbob 0.6** (the requirement was `0.5`).
+
 ### Internal
+
+- Tests run against maquette 0.2.
 
 - Coverage runs the shared steps in `ashlar-display/.github`, and the ratchet commit is signed.
 - Coverage runs in its own `coverage.yml`.
