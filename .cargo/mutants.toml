@@ -1,0 +1,10 @@
+# Mutants that no test can catch, excluded from mutation testing (cargo-mutants). Each entry
+# names its functions and operator, with the reason no test can tell the mutant apart.
+exclude_re = [
+    # The two sides of each `|` share no bits (flags and fields packed into a byte, the two
+    # bytes of a 16-bit count), so `^` gives the same value.
+    'replace \| with \^ in (encode_tmds_config|update_tmds_config_byte|encode_clear_update_flags|encode_config_0|encode_config_1|decode_ced_block|decode_rs_correction)$',
+    # No rate is above 12 Gbps yet, so the term added for faster rates is always 0. Remove
+    # this entry when `HdmiForumFrl` gains one.
+    'replace \+ with - in FfeLevels::max_for$',
+]
