@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking changes
+
+- **The `plumbob` feature requires plumbob 0.7** (the requirement was `0.6`), whose waits
+  are timed: `Scdc<T>` no longer needs a wrapper that waits between polls.
+
+### Added
+
+- `ScdcError` implements hdmi-hal's `DdcError`: a transport failure keeps the transport's
+  kind, and a protocol error is `Unsupported`.
+
 ### Internal
 
 - Fuzzing runs the shared workflow in `ashlar-display/.github`: the corpus commit is signed,

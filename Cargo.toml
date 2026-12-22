@@ -12,6 +12,10 @@ keywords = ["ashlar", "hdmi", "no-std", "scdc", "frl"]
 categories = ["hardware-support", "embedded", "no-std", "no-std::no-alloc"]
 include = ["src/**", "doc/**", "README.md", "CHANGELOG.md", "LICENSE"]
 
+# Until plumbob's next release: its timed waits, cancel and events.
+[patch.crates-io]
+plumbob = { path = "../plumbob" }
+
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]

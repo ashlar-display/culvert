@@ -7,6 +7,8 @@
 
 use core::fmt;
 
+use hdmi_hal::ddc::{DdcError, DdcErrorKind};
+
 /// Errors returned by [`Scdc`](crate::Scdc) register operations.
 ///
 /// Two categories of failure are distinguished so that callers can handle them
@@ -64,6 +66,17 @@ pub enum ProtocolError {
         /// The requested FFE levels.
         levels: u8,
     },
+}
+
+/// A transport failure keeps the transport's kind. A protocol error is
+/// [`DdcErrorKind::Unsupported`]: refused before any bus activity.
+impl<E: DdcError> DdcError for ScdcError<E> {
+    fn kind(&self) -> DdcErrorKind {
+        match self {
+            Self::Transport(e) => e.kind(),
+            Self::Protocol(_) => DdcErrorKind::Unsupported,
+        }
+    }
 }
 
 impl<E: fmt::Display> fmt::Display for ScdcError<E> {
@@ -133,6 +146,16 @@ mod tests {
     }
 
     impl core::error::Error for Bus {}
+
+    #[test]
+    fn an_error_keeps_the_transports_kind() {
+        assert_eq!(
+            ScdcError::Transport(DdcErrorKind::Timeout).kind(),
+            DdcErrorKind::Timeout
+        );
+        let refused = ScdcError::<DdcErrorKind>::Protocol(ProtocolError::UnknownFrlRate(0xF));
+        assert_eq!(refused.kind(), DdcErrorKind::Unsupported);
+    }
 
     #[test]
     fn errors_print_compare_and_chain() {
