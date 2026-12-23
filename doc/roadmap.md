@@ -8,16 +8,6 @@ first.
 
 ---
 
-## `ScdcError::transport_kind()`
-
-`ScdcTransport::Error` is bounded by hdmi-hal's `DdcError`, whose `kind()` classifies a
-transport failure (no acknowledgement, timeout, busy, unsupported, detached, other), and
-`ScdcError` implements it too, reporting a protocol violation as `Unsupported`.
-`transport_kind()` would keep the two apart: `Some(kind)` for a `Transport` error, `None`
-for a protocol violation. Additive.
-
----
-
 ## `LIP_Update` (`Update_0` bit 7, HDMI 2.2)
 
 HDMI 2.2 defines bit 7 of `Update_0` as `LIP_Update`; the Intel `xe` FRL series defines
