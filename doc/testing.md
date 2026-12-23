@@ -103,8 +103,9 @@ When compiled with `--features plumbob`, two more sets of tests run:
   `TestTransport` and assert on register bits: every request value (and 0x9 passed on
   as `LtpReq::Reserved`), each flag clear writing only its own bit, `Config_1` encoding
   (including FRL off), culvert's FFE-levels check, and transport errors from every
-  method. Every method is also called through `&mut Scdc<T>`, against register values a
-  method that did not forward could not return or leave.
+  method. Every method is also called through `&mut Scdc<T>`: against register values
+  that show it forwarded (`FLT_ready` in both states), and against a failing transport,
+  whose error it must return.
 - **End-to-end tests** run plumbob's `FrlTrainer` through `Scdc<T>` against
   [maquette](https://docs.rs/maquette)'s simulated FRL sink and PHY (a dev-dependency),
   over its DDC bus as hdmi-hal's `ScdcOverDdc`, with plumbob's waits on the bench's

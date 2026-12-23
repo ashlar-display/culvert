@@ -120,8 +120,9 @@ cargo add plumbob
 ```
 
 `Scdc<T>` then implements `plumbob::ScdcClient`, one culvert method per training
-operation, and so does `&mut Scdc<T>`, so a trainer can borrow the client. `Scdc` does not wait between calls, and does not need to: plumbob times its
-waits on the clock and delay its trainer is given, and stops on its cancel flag.
+operation, and so does `&mut Scdc<T>`, so a trainer can borrow the client. `Scdc` does
+not wait between calls, and does not need to: plumbob times its waits on the clock and
+delay its trainer is given, and stops on its cancel flag.
 
 ## Register coverage
 
@@ -146,7 +147,7 @@ covered (manufacturer identification, among others) are documented in
 
 | Feature   | Default | Description |
 |-----------|---------|-------------|
-| `plumbob` | no      | Implements `plumbob::ScdcClient` for `Scdc<T>` |
+| `plumbob` | no      | Implements `plumbob::ScdcClient` for `Scdc<T>` and `&mut Scdc<T>` |
 
 ## `no_std`
 
@@ -167,14 +168,15 @@ flowchart LR
     dt --> culvert
     hal --> culvert
     culvert -->|"implements ScdcClient"| plumbob
-    tmds -.->|"will adapt Scdc, behind a feature"| culvert
+    tmds -.->|"adapts Scdc, behind a feature"| culvert
     integration -.->|"will drive through its own trait"| plumbob
 ```
 
 `culvert` does not depend on `plumbob`. The relationship runs the other way: enabling the
-`plumbob` feature makes `Scdc<T>` implement `plumbob::ScdcClient`, and any crate that
-implements `ScdcClient` is substitutable. [spiritlevel](https://github.com/ashlar-display/spiritlevel),
-the TMDS bring-up crate, takes the newer arrangement for its planned procedures: it defines
+`plumbob` feature makes `Scdc<T>` and `&mut Scdc<T>` implement `plumbob::ScdcClient`, and
+any crate that implements `ScdcClient` is substitutable.
+[spiritlevel](https://github.com/ashlar-display/spiritlevel),
+the TMDS bring-up crate, takes the newer arrangement for its procedures: it defines
 its own small SCDC trait and implements it over `Scdc<T>` in its own crate, behind a
 feature, so culvert gains no dependency on it.
 
@@ -186,7 +188,8 @@ feature, so culvert gains no dependency on it.
 - **Link training state machine** — the sequencing of FRL training (rate selection,
   polling, fallback to TMDS) belongs in the link training crate. Culvert provides the
   register operations; the state machine decides when to call them.
-- **PHY configuration** — `HdmiPhy` operations are the link training layer's concern.
+- **PHY configuration** — `FrlPhy` and `TmdsPhy` operations are the concern of the link
+  training and TMDS bring-up crates.
 - **I²C / DDC transport** — platform backends implement `ScdcTransport` from `hdmi-hal`.
   Culvert never touches I²C directly.
 

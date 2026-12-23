@@ -45,7 +45,8 @@ The following are out of scope:
   timeout handling, retry logic, fallback to TMDS) belongs in the link training crate.
   Culvert provides the register operations; the state machine decides when to call them.
 - **InfoFrame encoding** — a separate crate in the signaling layer.
-- **PHY configuration** — `HdmiPhy` operations are the link training crate's concern.
+- **PHY configuration** — `FrlPhy` and `TmdsPhy` operations are the concern of the link
+  training and TMDS bring-up crates.
 - **I²C / DDC transport** — platform backends implement `ScdcTransport` from `hdmi-hal`.
   Culvert never touches I²C directly.
 
