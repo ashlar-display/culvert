@@ -12,9 +12,10 @@ keywords = ["ashlar", "hdmi", "no-std", "scdc", "frl"]
 categories = ["hardware-support", "embedded", "no-std", "no-std::no-alloc"]
 include = ["src/**", "doc/**", "README.md", "CHANGELOG.md", "LICENSE"]
 
-# Until plumbob's next release: its timed waits, cancel and events.
+# Until plumbob's next release: its timed waits, cancel and events. This crate's release is
+# held with plumbob's (stack board, plumbob-poll-timing).
 [patch.crates-io]
-plumbob = { path = "../plumbob" }
+plumbob = { git = "https://github.com/ashlar-display/plumbob", rev = "d1d4e797cc436515336664effea9171585842468" }
 
 [package.metadata.docs.rs]
 all-features = true
