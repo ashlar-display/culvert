@@ -23,6 +23,9 @@ mod register;
 
 pub use client::Scdc;
 pub use error::{ProtocolError, ReadModifyWriteError, ScdcError};
+/// The error classification every transport error carries, re-exported from `hdmi-hal`: the
+/// bound on `ScdcTransport::Error`, which [`ScdcError`] implements too.
+pub use hdmi_hal::ddc::{DdcError, DdcErrorKind, NoAcknowledgeSource};
 /// The transport `Scdc<T>` is generic over, re-exported from `hdmi-hal`.
 pub use hdmi_hal::scdc::ScdcTransport;
 pub use register::{

@@ -8,18 +8,13 @@ first.
 
 ---
 
-## `DdcError` re-exports and `ScdcError::transport_kind()`
+## `ScdcError::transport_kind()`
 
 `ScdcTransport::Error` is bounded by hdmi-hal's `DdcError`, whose `kind()` classifies a
-transport failure (no acknowledgement, timeout, busy, unsupported, detached, other). Two
-additive changes would let culvert's users work with it without depending on hdmi-hal
-directly:
-
-- **Re-exports** of `DdcError`, `DdcErrorKind` and `NoAcknowledgeSource` next to
-  `ScdcTransport`, since an implementor of `ScdcTransport` writes them.
-- **`ScdcError::transport_kind()`**: `Some(kind)` for a `Transport` error, `None` for a
-  protocol violation. Callers generic over the SCDC client can then tell a sink that does
-  not answer from a transient fault without reaching for the transport.
+transport failure (no acknowledgement, timeout, busy, unsupported, detached, other), and
+`ScdcError` implements it too, reporting a protocol violation as `Unsupported`.
+`transport_kind()` would keep the two apart: `Some(kind)` for a `Transport` error, `None`
+for a protocol violation. Additive.
 
 ---
 
