@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
 ### Breaking changes
 
 - **The `plumbob` feature requires plumbob 0.7** (the requirement was `0.6`), whose waits
