@@ -156,6 +156,18 @@ fn post_at(bench: &Bench<'_>, when: When, requests: [u8; 2], update_0: u8) {
 }
 
 #[test]
+fn a_trainer_borrows_the_client() {
+    let bench = Bench::new(FRL_SINK, &[]).unwrap();
+    let mut scdc =
+        culvert::Scdc::new(ScdcOverDdc::new(bench.ddc()).expect("the bench's bus serves SCDC"));
+    let mut trainer = FrlTrainer::new(&mut scdc, bench.phy(), bench.time(), bench.time());
+    let outcome = trainer.train(&[R12], &ffe_3()).unwrap().outcome;
+    assert!(matches!(outcome, TrainingOutcome::Success { .. }));
+    // The client is still the caller's: its registers are read through it afterwards.
+    assert!(scdc.read_status_flags().unwrap().flt_ready);
+}
+
+#[test]
 fn trains_through_scdc() {
     let bench = Bench::new(FRL_SINK, &[]).unwrap();
     bench.preset_scdc(CONFIG_0, 0xFF);

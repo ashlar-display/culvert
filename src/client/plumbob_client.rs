@@ -55,6 +55,43 @@ impl<T: ScdcTransport> ScdcClient for Scdc<T> {
     }
 }
 
+/// The client lent to a trainer, so it can be used again afterwards without being moved
+/// back out. Each method is `Scdc<T>`'s.
+impl<T: ScdcTransport> ScdcClient for &mut Scdc<T> {
+    type Error = ScdcError<T::Error>;
+
+    fn read_flt_ready(&mut self) -> Result<bool, Self::Error> {
+        ScdcClient::read_flt_ready(&mut **self)
+    }
+
+    fn read_update_flags(&mut self) -> Result<plumbob::UpdateFlags, Self::Error> {
+        ScdcClient::read_update_flags(&mut **self)
+    }
+
+    fn clear_update_flags(
+        &mut self,
+        flags: plumbob::ClearableUpdateFlags,
+    ) -> Result<(), Self::Error> {
+        ScdcClient::clear_update_flags(&mut **self, flags)
+    }
+
+    fn read_ltp_requests(&mut self) -> Result<plumbob::LtpRequests, Self::Error> {
+        ScdcClient::read_ltp_requests(&mut **self)
+    }
+
+    fn read_source_test_config(&mut self) -> Result<plumbob::SourceTestConfig, Self::Error> {
+        ScdcClient::read_source_test_config(&mut **self)
+    }
+
+    fn write_config_0_defaults(&mut self) -> Result<(), Self::Error> {
+        ScdcClient::write_config_0_defaults(&mut **self)
+    }
+
+    fn write_frl_config(&mut self, config: plumbob::FrlConfig) -> Result<(), Self::Error> {
+        ScdcClient::write_frl_config(&mut **self, config)
+    }
+}
+
 impl From<LtpReq> for plumbob::LtpReq {
     fn from(req: LtpReq) -> Self {
         match req {
@@ -306,6 +343,92 @@ mod tests {
                 ..
             }))
         ));
+    }
+
+    // --- the borrowed client: each method forwards to `Scdc<T>`'s
+
+    /// Calls every method through `C`, so that a borrow is called through its own impl.
+    fn call_every_method<C: ScdcClient>(mut client: C) {
+        assert!(!client.read_flt_ready().ok().unwrap());
+        assert!(client.read_update_flags().ok().unwrap().flt_update);
+        let requests = client.read_ltp_requests().ok().unwrap();
+        assert_eq!(requests.lane0, LtpReq::Lfsr0);
+        assert!(
+            client
+                .read_source_test_config()
+                .ok()
+                .unwrap()
+                .flt_no_timeout
+        );
+        client.write_config_0_defaults().ok().unwrap();
+        client
+            .clear_update_flags(ClearableUpdateFlags::new(
+                false, false, false, true, false, false,
+            ))
+            .ok()
+            .unwrap();
+        // Not the rate and levels the training tests use.
+        client
+            .write_frl_config(FrlConfig::new(
+                HdmiForumFrl::Rate6Gbps4Lanes,
+                FfeLevels::new(2).unwrap(),
+            ))
+            .ok()
+            .unwrap();
+    }
+
+    #[test]
+    fn a_borrowed_client_forwards_every_method() {
+        let mut scdc = scdc_with(&[
+            (0x10, 0x20),
+            (0x30, 0xFF),
+            (0x35, 0x20),
+            (0x40, 0x00),
+            (0x41, 0x05),
+        ]);
+        call_every_method(&mut scdc);
+        let transport = scdc.into_transport();
+        assert_eq!(transport.get(0x30), 0x00);
+        assert_eq!(transport.get(0x31), 0x23);
+        // `FRL_start` written to clear it, over the `FLT_update` the transport held.
+        assert_eq!(transport.get(0x10), 0x10);
+    }
+
+    #[test]
+    fn a_borrowed_client_reads_flt_ready_set() {
+        // The other state from the test above, so neither constant passes.
+        fn read<C: ScdcClient>(mut client: C) -> bool {
+            client.read_flt_ready().ok().unwrap()
+        }
+        assert!(read(&mut scdc_with(&[(0x40, 0x40)])));
+    }
+
+    /// Every method through `C` returns the transport's error.
+    fn every_method_fails<C: ScdcClient<Error = ScdcError<()>>>(mut client: C) {
+        let failed = |error| matches!(error, ScdcError::Transport(()));
+        assert!(client.read_flt_ready().is_err_and(failed));
+        assert!(client.read_update_flags().is_err_and(failed));
+        assert!(
+            client
+                .clear_update_flags(ClearableUpdateFlags::default())
+                .is_err_and(failed)
+        );
+        assert!(client.read_ltp_requests().is_err_and(failed));
+        assert!(client.read_source_test_config().is_err_and(failed));
+        assert!(client.write_config_0_defaults().is_err_and(failed));
+        assert!(
+            client
+                .write_frl_config(FrlConfig::new(
+                    HdmiForumFrl::Rate6Gbps4Lanes,
+                    FfeLevels::default()
+                ))
+                .is_err_and(failed)
+        );
+    }
+
+    #[test]
+    fn a_borrowed_client_returns_transport_errors() {
+        every_method_fails(&mut Scdc::new(TestTransport::failing_after(0)));
     }
 
     // --- transport errors

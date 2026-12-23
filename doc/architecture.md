@@ -45,7 +45,8 @@ The following are out of scope:
   timeout handling, retry logic, fallback to TMDS) belongs in the link training crate.
   Culvert provides the register operations; the state machine decides when to call them.
 - **InfoFrame encoding** — a separate crate in the signaling layer.
-- **PHY configuration** — `HdmiPhy` operations are the link training crate's concern.
+- **PHY configuration** — `FrlPhy` and `TmdsPhy` operations are the concern of the link
+  training and TMDS bring-up crates.
 - **I²C / DDC transport** — platform backends implement `ScdcTransport` from `hdmi-hal`.
   Culvert never touches I²C directly.
 
@@ -551,7 +552,8 @@ belongs in culvert.
 
 ## The `plumbob` Feature
 
-culvert implements `plumbob::ScdcClient` for `Scdc<T>` behind a `plumbob` cargo feature.
+culvert implements `plumbob::ScdcClient` for `Scdc<T>` and `&mut Scdc<T>` behind a
+`plumbob` cargo feature; with the borrow, a trainer can use a client the caller keeps.
 This follows the same convention as `serde` feature flags in the ecosystem: the producing
 crate reaches toward the consuming crate's trait, rather than the consumer depending on
 the producer.
