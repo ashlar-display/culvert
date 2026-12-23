@@ -502,7 +502,9 @@ pub enum ProtocolError {
 ```
 
 This mirrors the pattern established in piaf: transport failures and protocol violations
-are distinct. A caller that only cares about transport health can match on `Transport(_)`;
+are distinct. A caller that only cares about transport health can match on `Transport(_)`,
+or ask `transport_kind()`, which is `None` for a protocol error (`DdcError::kind` reports
+one as `Unsupported`, which a transport can return too);
 `Protocol(_)` means culvert refused a request that would break the protocol. Every value a
 sink can report decodes — an undefined link training request is `LtpReq::Reserved` — so
 unexpected sink behaviour reaches the caller as data, not as an error.

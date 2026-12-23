@@ -52,6 +52,16 @@ impl ScdcTransport for SimulatedScdc {
 // ── version ───────────────────────────────────────────────────────────────────
 
 #[test]
+fn the_error_classification_is_re_exported_at_the_crate_root() {
+    // Each name is a re-export, so removing or hiding one fails to compile.
+    fn kind_of<E: culvert::DdcError>(error: E) -> culvert::DdcErrorKind {
+        error.kind()
+    }
+    let nack = culvert::DdcErrorKind::NoAcknowledge(culvert::NoAcknowledgeSource::Data);
+    assert_eq!(kind_of(culvert::ScdcError::Transport(nack)), nack);
+}
+
+#[test]
 fn read_sink_version() {
     let mut transport = SimulatedScdc::new();
     transport.set(0x01, 0xA5);

@@ -87,7 +87,9 @@ The integration tests use `SimulatedScdc`, a separate infallible transport
 (`Error = Infallible`) that exercises the public API through the crate boundary. These
 tests confirm that the full round-trip — pre-load registers, call an `Scdc` method,
 assert on decoded output or written register state — works correctly when going through
-`pub use` re-exports.
+`pub use` re-exports. One test names the error classification re-exported from hdmi-hal
+(`DdcError`, `DdcErrorKind`, `NoAcknowledgeSource`), so that one going missing fails to
+compile.
 
 Coverage is complementary: unit tests cover all branches and error paths; integration
 tests confirm end-to-end bit patterns for each register group with realistic multi-field

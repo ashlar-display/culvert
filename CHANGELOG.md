@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `ScdcError` implements hdmi-hal's `DdcError`: a transport failure keeps the transport's
   kind, and a protocol error is `Unsupported`.
+- `DdcError`, `DdcErrorKind` and `NoAcknowledgeSource` are re-exported from hdmi-hal, so an
+  implementor of `ScdcTransport` needs no direct dependency on it for its error type.
+- `ScdcError::transport_kind()`: the transport's kind, or `None` for a protocol error.
 
 ### Internal
 
