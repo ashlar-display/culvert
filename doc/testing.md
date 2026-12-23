@@ -104,7 +104,8 @@ When compiled with `--features plumbob`, two more sets of tests run:
   method.
 - **End-to-end tests** run plumbob's `FrlTrainer` through `Scdc<T>` against
   [maquette](https://docs.rs/maquette)'s simulated FRL sink and PHY (a dev-dependency),
-  over its DDC bus as hdmi-hal's `ScdcOverDdc`. The sink trains as the public receivers
+  over its DDC bus as hdmi-hal's `ScdcOverDdc`, with plumbob's waits on the bench's
+  clock. The sink trains as the public receivers
   do — `FLT_ready`, the lanes' requests in `Status_Flags_1/2` with `FLT_update`,
   write-1-to-clear `Update_0`, `Config_1` starting and ending training — and the PHY's
   patterns and equalization reach it on the line; what a sink does not do by itself is

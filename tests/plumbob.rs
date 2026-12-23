@@ -15,11 +15,11 @@ use hdmi_hal::scdc::ScdcOverDdc;
 use maquette::{
     Action, Actor, Bench, Ddc, DdcErrorKind, Effect, Env, Event, Fault, Filter, HdmiForumFrl,
     LaneLimits, LanePatterns, LinkLanes, LtpPattern, NoAcknowledgeSource, OpKind, Phy, PhyCall,
-    ScdcHook, ScdcRegisters, SinkConfig, TxFfeLevel, When,
+    ScdcHook, ScdcRegisters, SinkConfig, Time, TxFfeLevel, When,
 };
 use plumbob::{
-    FallbackReason, FfeLevels, FrlTrainer, TmdsExit, TrainingConfig, TrainingError, TrainingEvent,
-    TrainingOutcome, TrainingWarning,
+    FallbackReason, FfeLevels, FrlPhy, FrlTrainer, ScdcClient, TmdsExit, TrainingConfig,
+    TrainingError, TrainingEventKind, TrainingOutcome, TrainingWarning,
 };
 
 const UPDATE_0: u8 = 0x10;
@@ -41,19 +41,20 @@ const R10: HdmiForumFrl = HdmiForumFrl::Rate10Gbps4Lanes;
 /// An FRL sink taking up to 12 Gbps at 4 lanes.
 const FRL_SINK: SinkConfig = SinkConfig::new().with_max_frl_rate(Some(R12));
 
-type Trainer<'b> = FrlTrainer<culvert::Scdc<ScdcOverDdc<Ddc<'b>>>, Phy<'b>>;
+type Scdc<'b> = culvert::Scdc<ScdcOverDdc<Ddc<'b>>>;
+type Trainer<'b> = FrlTrainer<Scdc<'b>, Phy<'b>, Time<'b>, Time<'b>>;
+type Outcome =
+    TrainingOutcome<<Scdc<'static> as ScdcClient>::Error, <Phy<'static> as FrlPhy>::Error>;
 
-/// plumbob's trainer over culvert's client over the bench's bus, and the bench's PHY.
+/// plumbob's trainer over culvert's client over the bench's bus, the bench's PHY, and the
+/// bench's clock.
 fn trainer<'b>(bench: &'b Bench<'_>) -> Trainer<'b> {
     let scdc =
         culvert::Scdc::new(ScdcOverDdc::new(bench.ddc()).expect("the bench's bus serves SCDC"));
-    FrlTrainer::new(scdc, bench.phy())
+    FrlTrainer::new(scdc, bench.phy(), bench.time(), bench.time())
 }
 
-/// FFE levels 3, as culvert's tests trained. plumbob counts polls, not time: at the bench's
-/// 90 µs a byte, its default 100 LTS:3 polls last about 36 ms, less than the sink's first
-/// TxFFE attempt (45 ms at three levels), so tests that wait for the sink's own timeouts
-/// poll longer.
+/// FFE levels 3, as culvert's tests trained.
 fn ffe_3() -> TrainingConfig {
     let mut config = TrainingConfig::default();
     config.ffe_levels = FfeLevels::new(3).unwrap();
@@ -61,7 +62,7 @@ fn ffe_3() -> TrainingConfig {
 }
 
 /// Trains `rates` on `bench`, and returns the outcome.
-fn train(bench: &Bench<'_>, rates: &[HdmiForumFrl], config: &TrainingConfig) -> TrainingOutcome {
+fn train(bench: &Bench<'_>, rates: &[HdmiForumFrl], config: &TrainingConfig) -> Outcome {
     trainer(bench).train(rates, config).unwrap().outcome
 }
 
@@ -163,10 +164,9 @@ fn trains_through_scdc() {
         lane1: LaneLimits::NONE.with_min_tx_ffe(TxFfeLevel::new(1).unwrap()),
         ..LinkLanes::NONE
     });
-    let mut config = ffe_3();
-    config.ltp_polls = 1_000;
-
-    let outcome = train(&bench, &[R12], &config);
+    // The default time limits cover the sink's first TxFFE attempt, however long the bus
+    // takes to read.
+    let outcome = train(&bench, &[R12], &ffe_3());
 
     assert!(matches!(
         outcome,
@@ -231,7 +231,7 @@ fn a_timeout_returns_the_sink_to_tmds() {
         LaneLimits::NONE.with_min_tx_ffe(TxFfeLevel::MAX),
     ));
     let mut config = ffe_3();
-    config.ltp_polls = 5;
+    config.ltp_timeout = Duration::from_millis(10);
 
     let outcome = train(&bench, &[R12], &config);
 
@@ -285,7 +285,7 @@ fn flt_no_timeout_from_source_test_configuration() {
         )
         .unwrap();
     let mut config = ffe_3();
-    config.flt_ready_polls = 2;
+    config.flt_ready_timeout = Some(Duration::from_millis(2));
 
     let outcome = train(&bench, &[R12], &config);
 
@@ -322,7 +322,7 @@ impl ScdcHook for Undefined {
 fn train_with_warnings(
     bench: &Bench<'_>,
     rates: &[HdmiForumFrl],
-) -> (TrainingOutcome, Vec<TrainingWarning>) {
+) -> (Outcome, Vec<TrainingWarning>) {
     let trained = trainer(bench).train(rates, &ffe_3()).unwrap();
     let warnings = trained.iter_warnings().copied().collect();
     (trained.outcome, warnings)
@@ -455,7 +455,9 @@ fn frl_start_together_with_flt_update_retrains() {
         }
     ));
     assert!(
-        events.contains(&TrainingEvent::FrlStartWithRetrain),
+        events
+            .iter()
+            .any(|event| event.kind == TrainingEventKind::FrlStartWithRetrain),
         "{events:?}"
     );
     assert_eq!(

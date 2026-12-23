@@ -120,10 +120,8 @@ cargo add plumbob
 ```
 
 `Scdc<T>` then implements `plumbob::ScdcClient`, one culvert method per training
-operation. `Scdc` does not wait between calls: plumbob polls `FLT_ready` and `Update_0`
-in loops whose limits assume one poll every 2 ms, so wait that interval in the two polled
-methods, in an `ScdcClient` that wraps `Scdc<T>`, and put a deadline there too, not in
-the transport; [`doc/architecture.md`](doc/architecture.md) shows how.
+operation. `Scdc` does not wait between calls, and does not need to: plumbob times its
+waits on the clock and delay its trainer is given, and stops on its cancel flag.
 
 ## Register coverage
 
