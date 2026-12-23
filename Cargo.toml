@@ -12,11 +12,6 @@ keywords = ["ashlar", "hdmi", "no-std", "scdc", "frl"]
 categories = ["hardware-support", "embedded", "no-std", "no-std::no-alloc"]
 include = ["src/**", "doc/**", "README.md", "CHANGELOG.md", "LICENSE"]
 
-# Until plumbob's next release: its timed waits, cancel and events. This crate's release is
-# held with plumbob's (stack board, plumbob-poll-timing).
-[patch.crates-io]
-plumbob = { git = "https://github.com/ashlar-display/plumbob", rev = "d1d4e797cc436515336664effea9171585842468" }
-
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
@@ -27,7 +22,7 @@ plumbob = ["dep:plumbob"]
 [dependencies]
 display-types = { version = "0.8.1", default-features = false }
 hdmi-hal = { version = "0.8", default-features = false }
-plumbob = { optional = true, version = "0.6" }
+plumbob = { optional = true, version = "0.7" }
 
 [dev-dependencies]
 hdmi-hal = { version = "0.8", default-features = false }
