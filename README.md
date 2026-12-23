@@ -120,7 +120,7 @@ cargo add plumbob
 ```
 
 `Scdc<T>` then implements `plumbob::ScdcClient`, one culvert method per training
-operation. `Scdc` does not wait between calls, and does not need to: plumbob times its
+operation, and so does `&mut Scdc<T>`, so a trainer can borrow the client. `Scdc` does not wait between calls, and does not need to: plumbob times its
 waits on the clock and delay its trainer is given, and stops on its cancel flag.
 
 ## Register coverage

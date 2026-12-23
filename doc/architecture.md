@@ -551,7 +551,8 @@ belongs in culvert.
 
 ## The `plumbob` Feature
 
-culvert implements `plumbob::ScdcClient` for `Scdc<T>` behind a `plumbob` cargo feature.
+culvert implements `plumbob::ScdcClient` for `Scdc<T>` and `&mut Scdc<T>` behind a
+`plumbob` cargo feature; with the borrow, a trainer can use a client the caller keeps.
 This follows the same convention as `serde` feature flags in the ecosystem: the producing
 crate reaches toward the consuming crate's trait, rather than the consumer depending on
 the producer.

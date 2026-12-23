@@ -103,7 +103,8 @@ When compiled with `--features plumbob`, two more sets of tests run:
   `TestTransport` and assert on register bits: every request value (and 0x9 passed on
   as `LtpReq::Reserved`), each flag clear writing only its own bit, `Config_1` encoding
   (including FRL off), culvert's FFE-levels check, and transport errors from every
-  method.
+  method. Every method is also called through `&mut Scdc<T>`, against register values a
+  method that did not forward could not return or leave.
 - **End-to-end tests** run plumbob's `FrlTrainer` through `Scdc<T>` against
   [maquette](https://docs.rs/maquette)'s simulated FRL sink and PHY (a dev-dependency),
   over its DDC bus as hdmi-hal's `ScdcOverDdc`, with plumbob's waits on the bench's
@@ -118,7 +119,8 @@ When compiled with `--features plumbob`, two more sets of tests run:
   and `FrlStartWithRetrain` is recorded), a DDC NACK mid-LTS:3 still ending in LTS:L
   (`Config_1` back to 0, the PHY's FRL off, `FLT_update` cleared), a retrain resuming from
   no pattern, the `Update_0` flags plumbob does not handle left set, the FFE maximum
-  limited per rate in the `Config_1` byte, and the simulated time a whole training takes.
+  limited per rate in the `Config_1` byte, the simulated time a whole training takes,
+  and a trainer borrowing the client, which is read through afterwards.
   They check the whole chain — plumbob's sequencing, culvert's encoding, and the register
   bits in between.
 
