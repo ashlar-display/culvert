@@ -367,10 +367,11 @@ mod tests {
             ))
             .ok()
             .unwrap();
+        // Not the rate and levels the training tests use.
         client
             .write_frl_config(FrlConfig::new(
-                HdmiForumFrl::Rate12Gbps4Lanes,
-                FfeLevels::new(3).unwrap(),
+                HdmiForumFrl::Rate6Gbps4Lanes,
+                FfeLevels::new(2).unwrap(),
             ))
             .ok()
             .unwrap();
@@ -388,9 +389,46 @@ mod tests {
         call_every_method(&mut scdc);
         let transport = scdc.into_transport();
         assert_eq!(transport.get(0x30), 0x00);
-        assert_eq!(transport.get(0x31), 0x36);
+        assert_eq!(transport.get(0x31), 0x23);
         // `FRL_start` written to clear it, over the `FLT_update` the transport held.
         assert_eq!(transport.get(0x10), 0x10);
+    }
+
+    #[test]
+    fn a_borrowed_client_reads_flt_ready_set() {
+        // The other state from the test above, so neither constant passes.
+        fn read<C: ScdcClient>(mut client: C) -> bool {
+            client.read_flt_ready().ok().unwrap()
+        }
+        assert!(read(&mut scdc_with(&[(0x40, 0x40)])));
+    }
+
+    /// Every method through `C` returns the transport's error.
+    fn every_method_fails<C: ScdcClient<Error = ScdcError<()>>>(mut client: C) {
+        let failed = |error| matches!(error, ScdcError::Transport(()));
+        assert!(client.read_flt_ready().is_err_and(failed));
+        assert!(client.read_update_flags().is_err_and(failed));
+        assert!(
+            client
+                .clear_update_flags(ClearableUpdateFlags::default())
+                .is_err_and(failed)
+        );
+        assert!(client.read_ltp_requests().is_err_and(failed));
+        assert!(client.read_source_test_config().is_err_and(failed));
+        assert!(client.write_config_0_defaults().is_err_and(failed));
+        assert!(
+            client
+                .write_frl_config(FrlConfig::new(
+                    HdmiForumFrl::Rate6Gbps4Lanes,
+                    FfeLevels::default()
+                ))
+                .is_err_and(failed)
+        );
+    }
+
+    #[test]
+    fn a_borrowed_client_returns_transport_errors() {
+        every_method_fails(&mut Scdc::new(TestTransport::failing_after(0)));
     }
 
     // --- transport errors
