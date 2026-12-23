@@ -87,7 +87,9 @@ The integration tests use `SimulatedScdc`, a separate infallible transport
 (`Error = Infallible`) that exercises the public API through the crate boundary. These
 tests confirm that the full round-trip — pre-load registers, call an `Scdc` method,
 assert on decoded output or written register state — works correctly when going through
-`pub use` re-exports.
+`pub use` re-exports. One test names the error classification re-exported from hdmi-hal
+(`DdcError`, `DdcErrorKind`, `NoAcknowledgeSource`), so that one going missing fails to
+compile.
 
 Coverage is complementary: unit tests cover all branches and error paths; integration
 tests confirm end-to-end bit patterns for each register group with realistic multi-field
@@ -101,10 +103,13 @@ When compiled with `--features plumbob`, two more sets of tests run:
   `TestTransport` and assert on register bits: every request value (and 0x9 passed on
   as `LtpReq::Reserved`), each flag clear writing only its own bit, `Config_1` encoding
   (including FRL off), culvert's FFE-levels check, and transport errors from every
-  method.
+  method. Every method is also called through `&mut Scdc<T>`: against register values
+  that show it forwarded (`FLT_ready` in both states), and against a failing transport,
+  whose error it must return.
 - **End-to-end tests** run plumbob's `FrlTrainer` through `Scdc<T>` against
   [maquette](https://docs.rs/maquette)'s simulated FRL sink and PHY (a dev-dependency),
-  over its DDC bus as hdmi-hal's `ScdcOverDdc`. The sink trains as the public receivers
+  over its DDC bus as hdmi-hal's `ScdcOverDdc`, with plumbob's waits on the bench's
+  clock. The sink trains as the public receivers
   do — `FLT_ready`, the lanes' requests in `Status_Flags_1/2` with `FLT_update`,
   write-1-to-clear `Update_0`, `Config_1` starting and ending training — and the PHY's
   patterns and equalization reach it on the line; what a sink does not do by itself is
@@ -115,7 +120,8 @@ When compiled with `--features plumbob`, two more sets of tests run:
   and `FrlStartWithRetrain` is recorded), a DDC NACK mid-LTS:3 still ending in LTS:L
   (`Config_1` back to 0, the PHY's FRL off, `FLT_update` cleared), a retrain resuming from
   no pattern, the `Update_0` flags plumbob does not handle left set, the FFE maximum
-  limited per rate in the `Config_1` byte, and the simulated time a whole training takes.
+  limited per rate in the `Config_1` byte, the simulated time a whole training takes,
+  and a trainer borrowing the client, which is read through afterwards.
   They check the whole chain — plumbob's sequencing, culvert's encoding, and the register
   bits in between.
 
@@ -136,6 +142,17 @@ CI measures line coverage with `cargo-llvm-cov`, over the default features and t
 `plumbob` feature merged into one report. The baseline is stored in
 `.coverage-baseline` (currently 100%); CI fails if coverage drops more than 0.1 percentage points below
 it. New register coverage without tests will trip this.
+
+## Mutation testing
+
+Coverage shows which lines the tests run; mutation testing shows whether they would notice
+those lines being wrong. [`cargo-mutants`](https://mutants.rs) makes one small change at a
+time and runs the tests again: a change no test fails on is a missed mutant.
+
+On a pull request CI tests the mutants in the changed lines and fails on a miss. Weekly, and
+by hand, it tests all of them and keeps the misses in one issue labelled `mutants`. A mutant
+that no test can catch is excluded in `.cargo/mutants.toml`, with the reason, and listed in
+`.cargo/mutants-excluded.txt`.
 
 ## Philosophy
 

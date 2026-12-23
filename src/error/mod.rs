@@ -7,6 +7,8 @@
 
 use core::fmt;
 
+use hdmi_hal::ddc::{DdcError, DdcErrorKind};
+
 /// Errors returned by [`Scdc`](crate::Scdc) register operations.
 ///
 /// Two categories of failure are distinguished so that callers can handle them
@@ -64,6 +66,30 @@ pub enum ProtocolError {
         /// The requested FFE levels.
         levels: u8,
     },
+}
+
+impl<E: DdcError> ScdcError<E> {
+    /// The transport's error kind, or `None` for a protocol error.
+    ///
+    /// [`DdcError::kind`] reports a protocol error as [`DdcErrorKind::Unsupported`], which a
+    /// transport can return too; this keeps the two apart.
+    pub fn transport_kind(&self) -> Option<DdcErrorKind> {
+        match self {
+            Self::Transport(e) => Some(e.kind()),
+            Self::Protocol(_) => None,
+        }
+    }
+}
+
+/// A transport failure keeps the transport's kind. A protocol error is
+/// [`DdcErrorKind::Unsupported`]: refused before any bus activity.
+impl<E: DdcError> DdcError for ScdcError<E> {
+    fn kind(&self) -> DdcErrorKind {
+        match self {
+            Self::Transport(e) => e.kind(),
+            Self::Protocol(_) => DdcErrorKind::Unsupported,
+        }
+    }
 }
 
 impl<E: fmt::Display> fmt::Display for ScdcError<E> {
@@ -133,6 +159,26 @@ mod tests {
     }
 
     impl core::error::Error for Bus {}
+
+    #[test]
+    fn an_error_keeps_the_transports_kind() {
+        assert_eq!(
+            ScdcError::Transport(DdcErrorKind::Timeout).kind(),
+            DdcErrorKind::Timeout
+        );
+        let refused = ScdcError::<DdcErrorKind>::Protocol(ProtocolError::UnknownFrlRate(0xF));
+        assert_eq!(refused.kind(), DdcErrorKind::Unsupported);
+    }
+
+    #[test]
+    fn only_a_transport_error_has_a_transport_kind() {
+        assert_eq!(
+            ScdcError::Transport(DdcErrorKind::Unsupported).transport_kind(),
+            Some(DdcErrorKind::Unsupported)
+        );
+        let refused = ScdcError::<DdcErrorKind>::Protocol(ProtocolError::UnknownFrlRate(0xF));
+        assert_eq!(refused.transport_kind(), None);
+    }
 
     #[test]
     fn errors_print_compare_and_chain() {

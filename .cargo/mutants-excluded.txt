@@ -1,0 +1,12 @@
+src/codec.rs: replace | with ^ in decode_ced_block
+src/codec.rs: replace | with ^ in decode_rs_correction
+src/codec.rs: replace | with ^ in encode_clear_update_flags
+src/codec.rs: replace | with ^ in encode_clear_update_flags
+src/codec.rs: replace | with ^ in encode_clear_update_flags
+src/codec.rs: replace | with ^ in encode_clear_update_flags
+src/codec.rs: replace | with ^ in encode_clear_update_flags
+src/codec.rs: replace | with ^ in encode_config_0
+src/codec.rs: replace | with ^ in encode_config_1
+src/codec.rs: replace | with ^ in encode_tmds_config
+src/codec.rs: replace | with ^ in update_tmds_config_byte
+src/register/mod.rs: replace + with - in FfeLevels::max_for

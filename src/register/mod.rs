@@ -694,6 +694,19 @@ mod tests {
     }
 
     #[test]
+    fn readings_are_equal_only_with_the_same_counters_and_warnings() {
+        let reading = |lane0| CedReading::new(CedCounters::new(lane0, None, None, None));
+        let plain = reading(None);
+        assert_eq!(plain, reading(None));
+
+        assert_ne!(plain, reading(Some(CedCount::new(0x8001))));
+
+        let mut warned = reading(None);
+        warned.push(UNUSED);
+        assert_ne!(plain, warned);
+    }
+
+    #[test]
     fn ced_count_masks_validity_bit() {
         // The high byte's bit 7 (validity) must not bleed into the value.
         assert_eq!(CedCount::new(0xFFFF).value(), 0x7FFF);

@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
+### Breaking changes
+
+- **The `plumbob` feature requires plumbob 0.7** (the requirement was `0.6`), whose waits
+  are timed: `Scdc<T>` no longer needs a wrapper that waits between polls.
+
+### Added
+
+- `ScdcError` implements hdmi-hal's `DdcError`: a transport failure keeps the transport's
+  kind, and a protocol error is `Unsupported`.
+- `DdcError`, `DdcErrorKind` and `NoAcknowledgeSource` are re-exported from hdmi-hal, so an
+  implementor of `ScdcTransport` needs no direct dependency on it for its error type.
+- `ScdcError::transport_kind()`: the transport's kind, or `None` for a protocol error.
+- With the `plumbob` feature, `&mut Scdc<T>` implements plumbob's `ScdcClient`, so a
+  trainer can borrow the client.
+
+### Internal
+
+- Fuzzing runs the shared workflow in `ashlar-display/.github`: the corpus commit is signed,
+  and it replaces each target's corpus, so inputs that minimisation drops are removed.
+- Mutation testing (cargo-mutants) runs the shared workflow in `ashlar-display/.github`: on
+  pull requests for the changed lines, weekly in full.
+
 ## [0.5.0] - 2026-12-21
 
 ### Breaking changes

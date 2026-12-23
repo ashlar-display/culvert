@@ -45,7 +45,8 @@ The following are out of scope:
   timeout handling, retry logic, fallback to TMDS) belongs in the link training crate.
   Culvert provides the register operations; the state machine decides when to call them.
 - **InfoFrame encoding** — a separate crate in the signaling layer.
-- **PHY configuration** — `HdmiPhy` operations are the link training crate's concern.
+- **PHY configuration** — `FrlPhy` and `TmdsPhy` operations are the concern of the link
+  training and TMDS bring-up crates.
 - **I²C / DDC transport** — platform backends implement `ScdcTransport` from `hdmi-hal`.
   Culvert never touches I²C directly.
 
@@ -502,7 +503,9 @@ pub enum ProtocolError {
 ```
 
 This mirrors the pattern established in piaf: transport failures and protocol violations
-are distinct. A caller that only cares about transport health can match on `Transport(_)`;
+are distinct. A caller that only cares about transport health can match on `Transport(_)`,
+or ask `transport_kind()`, which is `None` for a protocol error (`DdcError::kind` reports
+one as `Unsupported`, which a transport can return too);
 `Protocol(_)` means culvert refused a request that would break the protocol. Every value a
 sink can report decodes — an undefined link training request is `LtpReq::Reserved` — so
 unexpected sink behaviour reaches the caller as data, not as an error.
@@ -549,7 +552,8 @@ belongs in culvert.
 
 ## The `plumbob` Feature
 
-culvert implements `plumbob::ScdcClient` for `Scdc<T>` behind a `plumbob` cargo feature.
+culvert implements `plumbob::ScdcClient` for `Scdc<T>` and `&mut Scdc<T>` behind a
+`plumbob` cargo feature; with the borrow, a trainer can use a client the caller keeps.
 This follows the same convention as `serde` feature flags in the ecosystem: the producing
 crate reaches toward the consuming crate's trait, rather than the consumer depending on
 the producer.
@@ -588,45 +592,12 @@ plumbob counterpart and stays available through `Scdc<T>` directly.
 `write_frl_config` keeps culvert's own FFE-levels check, which plumbob's per-rate limit
 already satisfies.
 
-**Polling and stopping early.** `Scdc` holds no state and does not wait between calls.
-plumbob's limits assume one poll every 2 ms by default, and plumbob's contract puts the
-wait inside the two polled methods, `read_flt_ready` and `read_update_flags`. With
-`Scdc<T>` that means an `ScdcClient` of your own that wraps it, waits in those two
-methods and forwards the rest:
-
-```rust
-use culvert::{Scdc, ScdcError, ScdcTransport};
-use plumbob::{ScdcClient, UpdateFlags};
-use std::time::Duration;
-
-/// `Scdc<T>` that waits the poll interval in the two methods plumbob polls.
-struct Paced<T>(Scdc<T>);
-
-impl<T: ScdcTransport> ScdcClient for Paced<T> {
-    type Error = ScdcError<T::Error>;
-
-    fn read_flt_ready(&mut self) -> Result<bool, Self::Error> {
-        std::thread::sleep(Duration::from_millis(2)); // or the platform's timer
-        ScdcClient::read_flt_ready(&mut self.0)
-    }
-
-    fn read_update_flags(&mut self) -> Result<UpdateFlags, Self::Error> {
-        std::thread::sleep(Duration::from_millis(2));
-        ScdcClient::read_update_flags(&mut self.0)
-    }
-
-    // … the other five methods forward without waiting
-}
-```
-
-A wall-clock deadline or a cancel signal goes in the same two methods, following
-plumbob's "Stopping early" rule (`plumbob::ScdcClient`): return one error of your own
-(the wrapper's `Error` then wraps `ScdcError`), let every later call through, and never
-fail a read made after a `write_frl_config` with `NotSupported` until a `write_frl_config`
-with an FRL rate starts training again. Neither belongs in the transport: a wait there
-applies to every register access, not only the polls, and a transport cannot tell the
-polled reads from LTS:L's, so a deadline there can fail LTS:L itself and leave the sink in
-FRL.
+**Waits and stopping early** are plumbob's. `Scdc` holds no state and does not wait
+between calls: plumbob's trainer delays between the reads of a wait on the `Delay` it is
+given, limits each wait on its `Clock`, and stops on its `Cancel` flag. Nothing needs to
+wrap `Scdc<T>` for that. Its `ScdcError` implements hdmi-hal's `DdcError`, as plumbob
+requires: a transport failure keeps the transport's kind, and a protocol error is
+`Unsupported`.
 
 ---
 

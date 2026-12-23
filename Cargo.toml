@@ -1,6 +1,6 @@
 [package]
 name = "culvert"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Typed access to the HDMI 2.1 SCDC register map"
@@ -22,7 +22,7 @@ plumbob = ["dep:plumbob"]
 [dependencies]
 display-types = { version = "0.8.1", default-features = false }
 hdmi-hal = { version = "0.8", default-features = false }
-plumbob = { optional = true, version = "0.6" }
+plumbob = { optional = true, version = "0.7" }
 
 [dev-dependencies]
 hdmi-hal = { version = "0.8", default-features = false }
