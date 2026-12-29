@@ -60,6 +60,7 @@ pub enum ProtocolError {
     /// The requested FFE levels exceed the maximum allowed at the requested FRL rate
     /// (see [`FfeLevels::max_for`](crate::FfeLevels::max_for)). A sink treats a
     /// prohibited value as 0, so it is rejected before anything is written.
+    #[non_exhaustive]
     FfeLevelsOutOfRange {
         /// The requested FRL rate.
         rate: crate::FrlRate,

@@ -498,6 +498,7 @@ pub enum ScdcError<E> {
 #[non_exhaustive]
 pub enum ProtocolError {
     UnknownFrlRate(u8),   // reserved; no current method reads an FRL rate back
+    #[non_exhaustive]
     FfeLevelsOutOfRange { rate: FrlRate, levels: u8 },
 }
 ```

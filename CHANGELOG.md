@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking changes
+
+- `ProtocolError::FfeLevelsOutOfRange` is `#[non_exhaustive]`, so that it can gain a field
+  without breaking callers. A pattern that takes it apart needs `..`, and code outside the crate
+  can no longer build one.
+
 ## [0.6.0] - 2026-12-23
 
 ### Breaking changes
